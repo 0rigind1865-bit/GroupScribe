@@ -3,7 +3,7 @@ import { oh } from '@/org/href';
 // 上手卡（商業計劃 A7／U1）：新公司第一次進後台，需要的是「接下來做什麼」，不是一句「還沒有資料」。
 // 三種狀態，由今天頁決定傳什麼：
 //   沒有任何群        → 三步清單，全部未完成，每步附完整做法（取代整頁內容）
-//   有群但訊息還很少   → 同一份清單的精簡版：邀群、認領打勾；有訊息才把第三步打勾成「已收到 N 則，整理中」（放在內容上方）
+//   有群但訊息還很少   → 同一份清單的精簡版：邀群、綁定打勾；有訊息才把第三步打勾成「已收到 N 則，整理中」（放在內容上方）
 //   其他              → 不顯示
 // 「有沒有群」要看 groups 表而非 groups_view：未認領群不落地訊息，剛認領的群 0 則，
 // groups_view 以 messages 為主表看不到它——之前用 groups_view 判斷，認領完還是一直看到三步卡。
@@ -32,16 +32,31 @@ function Step({ n, done, sr = '已完成', children }: { n: number; done: boolea
   );
 }
 
+// 綁定碼（core/liff.ts bindCode）：整段貼進群就綁到這家公司。只在後台出現——這就是「誰能認領」的鑰匙。
+// select-all：手機點一下就全選，長按複製（不為一顆複製鈕加 client 元件）
+export function BindCode({ code }: { code: string }) {
+  return (
+    <span className="mt-2 block">
+      <code className="block select-all rounded-lg bg-gray-100 px-3 py-2 text-center text-base font-semibold tracking-wider text-gray-900">
+        綁定群記 {code}
+      </code>
+      <span className="mt-1 block text-xs text-gray-500">整段複製貼到群裡。約 1 小時內有效，過期重新整理這頁就有新的。</span>
+    </span>
+  );
+}
+
 export function OnboardingCard({
   slug,
   botBasicId,
   hasGroups,
   messageCount,
+  bindCode,
 }: {
   slug: string;
   botBasicId?: string | null; // LINE_BOT_BASIC_ID（含或不含 @ 都可）；沒設就不給加好友按鈕
   hasGroups: boolean;
   messageCount: number;
+  bindCode?: string; // 沒群時第二步要用
 }) {
   // 何時收卡不變：有群且訊息夠多
   if (hasGroups && messageCount >= FEW_MESSAGES) return null;
@@ -79,10 +94,11 @@ export function OnboardingCard({
         </Step>
         <Step n={2} done={hasGroups}>
           {hasGroups ? (
-            '群組已認領，歸到你的公司'
+            '群組已綁定，歸到你的公司'
           ) : (
             <>
-              群記進群後會貼一則告知和<strong>認領連結</strong>。你點連結、用 LINE 登入，這個群就歸到你的公司。認領前群記不會記錄任何內容。
+              群記進群後，把下面這段<strong>綁定碼</strong>貼到群裡，這個群就歸到你的公司。綁定前群記不會記錄任何內容。
+              {bindCode && <BindCode code={bindCode} />}
             </>
           )}
         </Step>

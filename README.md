@@ -300,10 +300,12 @@ src/
 2. 客戶把 GroupScribe 官方帳號**邀進**他們的 LINE 工作群（是邀進群，不是加好友）。
    ⚠️ LINE 一個群只能有一個官方帳號：群裡已有其他 bot 時，群記進群後會在 1 秒內被 LINE 移出
    （伺服器 log 會看到 `LINE 回覆失敗 400 Failed to send messages`），要先移出舊 bot
-3. bot 回一則「請管理員認領」＋連結；認領前不記錄任何訊息、不抽取、不索引，7 天沒人認領自動退群
-4. 客戶管理員點連結 → LINE 登入 → 按「認領這個群」→ 從那一刻開始記錄（先認領者得）
+3. bot 回一則「請管理員貼綁定碼」＋說明頁連結；綁定前不記錄任何訊息、不抽取、不索引，7 天沒綁定自動退群
+4. 客戶管理員到後台「群組」頁複製「綁定群記 XXXXXXXX」貼到群裡 → 從那一刻開始記錄。
+   綁定碼＝HMAC(公司＋小時)，約 1～2 小時有效，只有能進後台群組頁的管理員看得到；
+   群內連結只是說明頁、不能認領（以前誰點連結誰先得，一般員工或同群的其他公司都能搶）。已綁定的群不能被別家再綁走，要換只能由平台擁有者移轉
 5. 管理員之後從 `/login`「用 LINE 登入」進後台；考勤模組再到員工管理頁產加入碼
-6. 方案上限（`org_settings.max_groups`，free＝1 群）：認領第 2 個群會導到 `/o/<slug>/upgrade`。
+6. 方案上限（`org_settings.max_groups`，free＝1 群）：綁定第 2 個群時群記會在群裡回「方案已用滿」，請管理員到 `/o/<slug>/upgrade`。
    線上付款（PAYUNi）尚未串接，升級目前由平台擁有者手動改 `org_settings.plan / max_groups / paid_until`
 
 **推薦獎勵**（migration 029）：管理員在「更多 → 推薦好友」拿推薦連結 `/r/<推薦碼>`、用 LINE 傳出去；
@@ -325,7 +327,7 @@ src/
 
 平台擁有者的總控台在 `/platform`（身分列工具選單「平台」段的「平台管理」）：所有公司的方案、群組數、管理員、本月 AI 用量，可直接改方案；未認領的群也列在這裡。
 平台擁有者也可在 `/o/unclaimed/groups`（或任一 org 的群組頁）用「移轉」下拉手動歸戶。
-認領連結需要公開網址：`.env.local` 設 `APP_BASE_URL=https://<你的網域>`。
+群內說明頁連結需要公開網址：`.env.local` 設 `APP_BASE_URL=https://<你的網域>`。
 台灣假日初始資料：`npx tsx scripts/seed-holidays.ts <org-slug>`（資料請對照人事行政總處公告核對）。
 
 新增環境變數：`LINE_LOGIN_CHANNEL_SECRET`（Login channel 的 secret，管理員 LINE Login 用）。

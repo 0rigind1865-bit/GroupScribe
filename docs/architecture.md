@@ -111,7 +111,7 @@ LINE 平台 POST /api/webhook/line
 ### 5.2 `handleEvent` 依事件分派（`src/core/ingest.ts`）
 
 - **follow** → 把 1:1 聊天室當成 `dm:<userId>` 這個群，歸到本人所屬的 org；不屬於任何公司只回說明、不記錄。
-- **join** → upsert `groups`、補群名頭貼 → 沒公司認領：只回認領連結（`/claim/<gid>?t=<HMAC>`）；已認領：發隱私告知、寫 `consent_log`。7 天沒人認領的群由每日 `/api/digest` 自動退出。
+- **join** → upsert `groups`、補群名頭貼 → 沒公司認領：只回綁定說明＋說明頁連結（`/claim/<gid>?t=<HMAC>`，不能在那裡認領）；已認領：發隱私告知、寫 `consent_log`。7 天沒人認領的群由每日 `/api/digest` 自動退出。
 - **leave** → 寫 `groups.left_at`。
 - **unsend** → 刪 embeddings、Storage 原檔、messages；引用到它的 events／tasks／notes 改回「待確認」。
 - **message** → `handleMessage`（§5.3）。
@@ -119,7 +119,8 @@ LINE 平台 POST /api/webhook/line
 ### 5.3 一則訊息：`handleMessage`
 
 1. 1:1 私訊：只有問句（句尾問號或「查／找」開頭）才當成被 @。
-2. 群還沒被認領：完全不落地。
+2. 訊息是綁定碼（`綁定群記 XXXXXXXX`，`core/liff.ts` bindCode＝HMAC(公司＋小時)）→ `bindByCode`：未認領就歸到那家公司並發告知；已認領的群不換主人，只回「已由某公司管理」。
+   群還沒被認領：其他訊息完全不落地。
 3. 取發言者名稱、補群名。
 4. `isLowInfo()` 標記「好」「收到」、貼圖 → insert `messages`（23505＝LINE 重送，略過）。
 5. 被 @ → `src/core/query.ts answer()` → reply，尾端附 LIFF 連結。

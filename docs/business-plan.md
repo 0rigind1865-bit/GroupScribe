@@ -129,7 +129,7 @@
 |---|---|---|---|
 | B1 | 第一筆付款入帳當週 | 搬離家用 NAS：Hetzner CX22（€3.79/月）或 Fly.io shared-cpu 1GB（2026-10-01 起 US$8.78/月，https://fly.io/pricing-update/ ）；NAS 改跑離站備份 cron | 0.5 |
 | B2 | 首次匯入 >5 萬則 | **（K3 附帶）** 匯入改背景工作＋進度＋可續傳：src/core/importer.ts:64-97 目前在單一 HTTP 請求內循序 200 則/批 insert＋embedding，gemini.ts:118-131 每 50 筆一次呼叫無重試；txt 無訊息 ID、重匯會重複入庫（importer.ts:63）。30 天窗外訊息已直接標已抽取（importer.ts:41-45），不會觸發抽取風暴 | 1 |
-| B3 | 第 3 個客戶 | 認領碼取代平台下拉：設定頁產生一次性認領碼（複製 `attend_join_code` 模式，src/app/a/join/page.tsx:9-10,33-46）→ 群裡發「@bot 認領 XXXX」→ `transfer_group()`；群內所有人看得到誰認領了；先認領者得 | 1.5 |
+| B3 | ✅ **已完成 2026-10-28**（改成後台「群組」頁的綁定碼，HMAC(公司＋小時) 不建表；群內連結只剩說明頁；已綁定的群不換主人，只有平台擁有者能移轉——起因：群內連結誰都點得到，員工或同群其他公司能搶先認領）。原規劃：第 3 個客戶 | 認領碼取代平台下拉：設定頁產生一次性認領碼（複製 `attend_join_code` 模式，src/app/a/join/page.tsx:9-10,33-46）→ 群裡發「@bot 認領 XXXX」→ `transfer_group()`；群內所有人看得到誰認領了；先認領者得 | 1.5 |
 | B4 | 第 3 個客戶 | 自助建 org：LINE Login 後無 org（callback:59-68 目前導 `?error=noorg`）→「建立組織」頁；同一 LINE userId 只能建 1 個 Free org | 1.5 |
 | B6 | 任一租戶訂閱者 > 10 人，或 `/message/quota/consumption` 實測逼近方案免費則數 | per-org 推播計數（src/core/digest.ts:21-70），方案上限。**真實約束是「方案免費則數 ÷ 每月推播天數」而非單價（K7 附帶）**：輕／中用量超額不能加購只能升級；平台 OA 升高用量 2026-11-01 起 NT$1,400／6,000 則、加購前 5 萬則每則 0.2 元（https://tw.linebiz.com/column/LINEOA-2026-Price-Plan/ ，2026-09-23 查閱） | 1 |
 | B8 | 任一客戶要求，或第 5 個客戶 | 租戶匯出（JSON＋媒體 zip）與租戶級刪除；`suspended` 的 leaveGroup 排程 | 2.5 |

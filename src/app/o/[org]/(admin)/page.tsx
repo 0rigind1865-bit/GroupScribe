@@ -9,6 +9,7 @@ import { isOverdue, todayISO } from '@/core/date';
 import { orgAiBudget } from '@/core/quota';
 import { Banner } from '@/app/ui/banner';
 import { OnboardingCard } from '@/app/ui/onboarding-card';
+import { bindCode } from '@/core/liff';
 import { ConfirmIcon } from '@/app/ui/review-ui';
 
 export const dynamic = 'force-dynamic';
@@ -187,7 +188,7 @@ export default async function Today({
       )}
 
       {!hasGroups ? (
-        <OnboardingCard slug={slug} botBasicId={process.env.LINE_BOT_BASIC_ID} hasGroups={false} messageCount={0} />
+        <OnboardingCard slug={slug} botBasicId={process.env.LINE_BOT_BASIC_ID} hasGroups={false} messageCount={0} bindCode={bindCode(org.id)} />
       ) : (
         <>
           <OnboardingCard slug={slug} botBasicId={process.env.LINE_BOT_BASIC_ID} hasGroups messageCount={messageCount} />

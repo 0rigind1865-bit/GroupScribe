@@ -61,12 +61,29 @@ export function adminCookieValue(): string | null {
   return process.env.ADMIN_PASSWORD ? adminSessionValue() : null;
 }
 
-// 認領連結（A5）：token = HMAC(groupId)。只有看得到群內 bot 訊息的人拿得到——「認領必須在群內可見」。
+// 認領頁連結（A5）：token = HMAC(groupId)，只擋路人亂猜群組 ID。點進去只看得到說明，不能認領——認領改用下方綁定碼。
 export const claimToken = (groupId: string) => sign(`claim:${groupId}`).slice(0, 32);
 export function verifyClaimToken(groupId: string, t: string | undefined): boolean {
   if (!t || t.length !== 32) return false;
   const expect = claimToken(groupId);
   return timingSafeEqual(Buffer.from(t), Buffer.from(expect));
+}
+
+// 群組綁定碼（取代群內認領連結：連結群裡誰都點得到，碼只在後台「群組」頁看得到）。
+// 簽「公司＋第幾小時」：這小時和上一小時的碼都有效（1～2 小時），過期自動失效，不用建表。
+// ponytail: 期限內可重複用（同公司綁多個群本來就合理）；外流的碼只能把群綁進「這家」公司，搶不走已有主人的群
+const BIND_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 個字，去掉 I O 0 1 免得手打混淆
+const HOUR = 3_600_000;
+export function bindCode(orgId: string, now = Date.now()): string {
+  const h = Buffer.from(sign(`bind:${orgId}:${Math.floor(now / HOUR)}`), 'hex');
+  return Array.from(h.subarray(0, 8), (b) => BIND_ABC[b & 31]).join('');
+}
+export const bindCodeOrg = (code: string, orgIds: string[], now = Date.now()): string | null =>
+  orgIds.find((id) => code === bindCode(id, now) || code === bindCode(id, now - HOUR)) ?? null;
+// 群訊息是不是綁定碼：整則就是碼，或「綁定群記 XXXXXXXX」；前面 @群記 也行
+export function parseBindCode(text?: string): string | null {
+  const s = (text ?? '').replace(/@\S+/g, '').replace('綁定群記', '').trim().toUpperCase();
+  return /^[A-Z2-9]{8}$/.test(s) ? s : null;
 }
 
 // 管理員邀請連結：簽「公司＋到期時間」，過期自動失效，不用建表。

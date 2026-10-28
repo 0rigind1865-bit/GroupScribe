@@ -1,10 +1,10 @@
 import { BrandBar, LegalFooter } from '@/app/ui/intro';
 import { AskMock, Phone, Shot } from '@/app/ui/intro-mocks';
 
-export const metadata = { title: '新手教學', description: '5 分鐘開始用群記：建立組織、邀進群、認領、把關。' };
+export const metadata = { title: '新手教學', description: '5 分鐘開始用群記：建立組織、邀進群、貼綁定碼、把關。' };
 
 // 新手教學（圖文）：官網、/start、上手卡都連過來。圖一律用 intro-mocks 的假介面與 public/shots 的示範截圖，
-// 不放真實群組畫面。介面改版後重拍 public/shots，見 docs/screenshots/README.md。文案要跟真的流程對得上：/start、claimNotice（core/ingest.ts）、認領頁、把關頁。
+// 不放真實群組畫面。介面改版後重拍 public/shots，見 docs/screenshots/README.md。文案要跟真的流程對得上：/start、claimNotice 與 bindByCode（core/ingest.ts）、後台群組頁的綁定碼、把關頁。
 
 const Bubble = ({ who, me, children }: { who?: string; me?: boolean; children: React.ReactNode }) =>
   me ? (
@@ -68,15 +68,16 @@ function ClaimMsgMock() {
         <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-2 py-1.5 shadow-xs">
           大家好，我是群記 🦉
           <br />
-          這個群還沒有所屬的公司，所以我還沒開始記錄。請管理員點這裡認領（一鍵、免費）：
-          <span className="mt-1.5 block rounded-lg border-2 border-amber-300 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-900">
-            👉 認領這個群
-          </span>
+          這個群還沒綁定公司，所以我還沒開始記錄。請公司管理員到群記後台的「群組」頁，複製「綁定碼」貼到這個群。
         </div>
       </div>
-      <div className="rounded-lg bg-white p-2.5 text-center">
-        <p className="text-[12px] text-gray-500">點開連結後</p>
-        <div className="mt-1 rounded-md bg-emerald-600 py-1.5 font-semibold text-white">認領這個群</div>
+      <Bubble me>
+        <span className="block rounded-lg border-2 border-amber-300 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-900">綁定群記 K7MP3QXA</span>
+      </Bubble>
+      <div className="flex items-start gap-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/mark-512.png" alt="" className="h-6 w-6 flex-none rounded-lg" />
+        <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-2 py-1.5 shadow-xs">✅ 已綁定到「你的公司」，從現在開始記錄。</div>
       </div>
     </Phone>
   );
@@ -122,9 +123,13 @@ const STEPS: { id: string; t: string; d: React.ReactNode; tip?: React.ReactNode;
   },
   {
     id: 'claim',
-    t: '點群裡的認領連結',
-    d: '群記進群後會貼一則訊息和認領連結。管理員點連結、按「認領這個群」，這個群就歸到你的公司。',
-    tip: '認領前群記不記錄任何內容。7 天內沒人認領，它會自己離開。',
+    t: '把綁定碼貼到群裡',
+    d: '到群記後台的「群組」頁，複製「綁定群記 ＸＸＸＸＸＸＸＸ」那一段，貼到群裡。群記回「已綁定」，這個群就歸到你的公司。',
+    tip: (
+      <>
+        綁定碼只有後台看得到，所以一般員工、群裡其他公司的人都綁不走這個群。碼約 1 小時內有效。綁定前群記不記錄任何內容，7 天內沒綁定它會自己離開。
+      </>
+    ),
     img: <ClaimMsgMock />,
   },
   {

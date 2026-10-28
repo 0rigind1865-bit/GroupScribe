@@ -4,7 +4,7 @@ import type { Receipt } from '@/expense/receipt';
 import { getConnector, getVision } from './config';
 import { indexText } from './indexer';
 import { answer } from './query';
-import { claimToken } from './liff';
+import { bindCodeOrg, claimToken, parseBindCode } from './liff';
 import { aiScope, isQuotaError } from './quota';
 import { dmGroupId, isDm, type NormalizedEvent, type NormalizedMessage } from './types';
 
@@ -34,19 +34,18 @@ export async function isUnclaimed(groupId: string): Promise<boolean> {
 }
 export const forgetGroupOrg = (groupId: string) => orgCache.delete(groupId);
 
-// 認領說明：reply 免費；連結需要公開網址（APP_BASE_URL）
+// 未綁定說明：reply 免費；連結需要公開網址（APP_BASE_URL）
 export function claimNotice(groupId: string): string {
   const base = process.env.APP_BASE_URL?.replace(/\/$/, '');
   const link = base ? `${base}/claim/${encodeURIComponent(groupId)}?t=${claimToken(groupId)}` : null;
-  // 連結會被 LINE 畫成帶 logo 的預覽卡（認領頁的 og 設定）；文字只講「現在的狀態」與「誰要做什麼」
+  // 連結只是說明頁（LINE 會畫成帶 logo 的預覽卡），點了不能認領：群裡誰都點得到連結，鑰匙改成後台才拿得到的綁定碼
   return `大家好，我是群記 🦉
 我會把群裡的對話整理成行程、待辦和公告，平常不說話。
 
-這個群還沒有所屬的公司，所以我還沒開始記錄。
-請管理員點這裡認領（一鍵、免費）：
-${link ?? '（系統尚未設定公開網址，請聯絡平台管理者）'}
-
-7 天內沒人認領，我會自動離開。`;
+這個群還沒綁定公司，所以我還沒開始記錄。
+請公司管理員到群記後台的「群組」頁，複製「綁定碼」貼到這個群。
+${link ? `第一次用？看這裡：\n${link}\n` : ''}
+7 天內沒綁定，我會自動離開。`;
 }
 
 // 未認領超過 N 天自動退群（每日 cron 由 /api/digest 順手呼叫）：陌生群不燒費、不留資料
@@ -289,16 +288,59 @@ export async function noticeFor(orgId: string): Promise<{ enabled: boolean; text
 
 // 發隱私告知＋記 consent（關閉＝沒告知，就不該留「已告知」記錄）。
 // 有 replyToken（剛進群）用免費的 reply；認領時已沒有 replyToken，改 push 到群組（佔 1 則額度）。
-export async function sendJoinNotice(groupId: string, orgId: string, replyToken?: string): Promise<void> {
+// prefix：綁定成功那句接在告知前面，同一則 reply 送出（告知關閉時只送 prefix）
+export async function sendJoinNotice(groupId: string, orgId: string, replyToken?: string, prefix = ''): Promise<void> {
   const { enabled, text } = await noticeFor(orgId);
-  if (!enabled) return;
   const connector = getConnector();
-  const msg = withLiffEntry(text);
+  if (!enabled) return void (replyToken && prefix && (await connector.reply(replyToken, prefix)));
+  const msg = (prefix ? `${prefix}\n\n` : '') + withLiffEntry(text);
   const sent = replyToken ? (await connector.reply(replyToken, msg), 'ok') : await connector.push?.(groupId, msg);
   if (sent !== 'ok') return console.error('進群告知送出失敗', groupId, sent);
   await getDb()
     .from('consent_log')
     .insert({ group_id: groupId, channel_id: await getChannelId(), notice_version: NOTICE_VERSION });
+}
+
+// 群裡貼綁定碼 → 歸到那家公司（取代群內認領連結：碼只在後台看得到，一般員工、其他公司的人拿不到）。
+// 已有主人的群不換主人（要換找平台擁有者移轉）。回 true＝是有效的碼、已回覆，不再當一般訊息存。
+async function bindByCode(groupId: string, code: string, replyToken: string, unclaimed: boolean): Promise<boolean> {
+  const db = getDb();
+  const reply = (t: string) => getConnector().reply(replyToken, t);
+  const { data: orgs } = await db.from('orgs').select('id, name').neq('slug', 'unclaimed');
+  const orgId = bindCodeOrg(code, (orgs ?? []).map((o) => o.id));
+  const name = orgs?.find((o) => o.id === orgId)?.name;
+  if (!orgId) {
+    // 已認領的群：碼對不上多半只是剛好 8 個英數字的普通訊息，照常記錄
+    if (unclaimed) await reply('這組綁定碼不對或已過期。請到群記後台的「群組」頁拿新的一組，再貼一次。');
+    return unclaimed;
+  }
+  if (!unclaimed) {
+    const { data: g } = await db.from('groups').select('org_id, orgs(name)').eq('group_id', groupId).maybeSingle();
+    const owner = (g as { org_id?: string; orgs?: { name?: string } | null } | null) ?? null;
+    await reply(owner?.org_id === orgId ? `這個群已經綁定「${name}」了。` : `這個群已由「${owner?.orgs?.name ?? '其他公司'}」管理，不能再綁定到「${name}」。`);
+    return true;
+  }
+  // 方案上限（migration 017）：free＝1 群
+  const [{ data: st }, { count }] = await Promise.all([
+    db.from('org_settings').select('max_groups').eq('org_id', orgId).maybeSingle(),
+    db.from('groups').select('group_id', { count: 'exact', head: true }).eq('org_id', orgId).is('left_at', null).not('group_id', 'like', 'dm:%'),
+  ]);
+  const max = st?.max_groups ?? 1;
+  if ((count ?? 0) >= max) {
+    await reply(`「${name}」的方案群組數已用滿（${count} / ${max}）。請到群記後台升級，再貼一次綁定碼。`);
+    return true;
+  }
+  const now = new Date().toISOString();
+  const { error } = await db.from('groups').upsert({ group_id: groupId, org_id: orgId, claimed_at: now, updated_at: now }, { onConflict: 'group_id' });
+  if (error) {
+    console.error('綁定失敗', groupId, error);
+    await reply('綁定失敗，請稍後再貼一次。');
+    return true;
+  }
+  forgetGroupOrg(groupId); // 下一則訊息立刻開始記錄
+  // 第一次告知會被記錄：綁定成功那句＋該公司的進群告知，一則 reply 送出（免費）
+  await sendJoinNotice(groupId, orgId, replyToken, `✅ 已綁定到「${name}」，從現在開始記錄。`);
+  return true;
 }
 
 // 進群：發一次隱私告知（各 org 在 /settings 編輯與開關）＋寫 consent log，之後保持沉默
@@ -451,11 +493,14 @@ async function handleMessage(m: NormalizedMessage, channelId: string) {
     const ask = m.type === 'text' && DM_ASK_RE.test(m.text ?? '');
     m = { ...m, mentionsBot: ask, question: ask ? m.text : undefined };
   }
-  // 未認領的群：零落地（不存訊息、不抓媒體、不索引）；被 @ 才回認領連結
+  const code = !isDm(m.groupId) && m.type === 'text' && m.replyToken ? parseBindCode(m.text) : null;
+  // 未認領的群：零落地（不存訊息、不抓媒體、不索引）；貼綁定碼就綁定，被 @ 才回說明
   if (await isUnclaimed(m.groupId)) {
-    if (m.mentionsBot && m.replyToken) await connector.reply(m.replyToken, claimNotice(m.groupId));
+    if (code) await bindByCode(m.groupId, code, m.replyToken!, true);
+    else if (m.mentionsBot && m.replyToken) await connector.reply(m.replyToken, claimNotice(m.groupId));
     return;
   }
+  if (code && (await bindByCode(m.groupId, code, m.replyToken!, false))) return;
   await ensureGroupProfile(m.groupId).catch((e) => console.error('群組名稱更新失敗', e));
   const senderName = m.senderId ? await connector.resolveSenderName?.(m.groupId, m.senderId) : undefined;
 

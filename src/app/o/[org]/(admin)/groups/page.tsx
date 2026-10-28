@@ -3,6 +3,8 @@ import { isPlatformOwner, requireModule } from '@/org/orgs';
 import { oh } from '@/org/href';
 import { Banner } from '@/app/ui/banner';
 import { SimpleMarkdown } from '@/app/ui/simple-markdown';
+import { BindCode } from '@/app/ui/onboarding-card';
+import { bindCode } from '@/core/liff';
 import { dbConfigured, getDb } from '@/db';
 import { SetupNotice } from '../setup-notice';
 
@@ -69,22 +71,25 @@ export default async function GroupsPage({
         <h1 className="mb-5">群組</h1>
         {banners()}
         {platform && slug === 'unclaimed' && (
-          <Banner tone="warn">這裡是「未認領」：bot 被邀進但還沒有公司認領的群。認領前不記錄任何訊息，7 天後自動退群。</Banner>
+          <Banner tone="warn">這裡是「未認領」：bot 被邀進但還沒有公司貼綁定碼的群。綁定前不記錄任何訊息，7 天後自動退群。</Banner>
         )}
-        {!groups?.length && (
-          <div className="card text-sm text-gray-500">
-            <p className="mb-1 font-bold text-gray-700">還沒有任何群組</p>
-            {/* 未認領的群不能匯入（import 頁對它 404，T10 第 2 輪） */}
-            {slug === 'unclaimed' ? (
-              <p>目前沒有等待認領的群。</p>
-            ) : (
-              <p>
-                把 bot 加進 LINE 群組，或到 <a className="text-emerald-700 underline" href={oh(slug, '/import')}>匯入聊天記錄</a>{' '}
-                建立一個純匯入的群組。
-              </p>
-            )}
+        {slug !== 'unclaimed' && (
+          // 加入新群組的唯一入口：只有能進這頁的管理員看得到綁定碼（群內連結誰都點得到，已不能認領）
+          <div className="card mb-5 text-sm text-gray-700">
+            <p className="mb-1 font-bold">加入新群組</p>
+            <p>
+              把群記邀進 LINE 群，再把下面這段貼到群裡。
+              {!groups?.length && (
+                <>
+                  {' '}也可以到 <a className="text-emerald-700 underline" href={oh(slug, '/import')}>匯入聊天記錄</a> 建立純匯入的群組。
+                </>
+              )}
+            </p>
+            <BindCode code={bindCode(org.id)} />
           </div>
         )}
+        {/* 未認領的群不能匯入（import 頁對它 404，T10 第 2 輪） */}
+        {!groups?.length && slug === 'unclaimed' && <div className="card text-sm text-gray-500">目前沒有等待認領的群。</div>}
         <div className="space-y-5">
           {[...byCat.entries()].map(([cat, gs]) => (
             <section key={cat}>
@@ -123,7 +128,7 @@ export default async function GroupsPage({
     isPlatformOwner(),
   ]);
   if (profErr) console.error('讀取群組理解失敗（migration 004 跑了嗎？）', profErr);
-  // 平台擁有者才有「移轉」：把群搬到任一 org（A5 歸戶介面；客戶自己走群內的認領連結）
+  // 平台擁有者才有「移轉」：把群搬到任一 org（A5 歸戶介面；客戶自己在群裡貼綁定碼）
   const allOrgs = platform ? ((await db.from('orgs').select('slug, name').order('name')).data ?? []) : [];
   const categories = [...new Set((groups ?? []).map((x: any) => x.category).filter(Boolean))] as string[];
 

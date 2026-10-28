@@ -52,7 +52,7 @@ export default async function UpgradePage({
       {ai.cap !== null && ai.used >= ai.cap && (
         <Banner tone="err">本月 AI 額度已用完：訊息會照常保存，但不再自動整理、問答與解析檔案，下個月 1 號恢復。升級可立即提高額度。</Banner>
       )}
-      {limit && <Banner tone="warn">這個方案的群組數已用滿。升級後回到群裡再點一次認領連結即可。</Banner>}
+      {limit && <Banner tone="warn">這個方案的群組數已用滿。升級後回到群裡再貼一次綁定碼即可。</Banner>}
       {referredBonus && <Banner tone="ok">你是朋友推薦來的：第一次升級付費方案，多送 {REFERRAL.rewardDays} 天。</Banner>}
       {credit > 0 && <Banner tone="ok">你有 {credit} 天推薦獎勵存著，升級付費方案時會自動加在到期日上。</Banner>}
       <div className="grid gap-3 md:grid-cols-3">

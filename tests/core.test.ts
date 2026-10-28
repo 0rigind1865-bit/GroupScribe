@@ -325,3 +325,23 @@ test('isSuspended：suspended 擋、active 放、查詢出錯（欄位還沒建�
   assert.equal(isSuspended(null, null), false);
   assert.equal(isSuspended({ status: 'suspended' }, { code: '42703' }), false);
 });
+
+// ── 群組綁定碼：只在後台看得到，取代群內認領連結 ──
+import { bindCode, bindCodeOrg, parseBindCode } from '../src/core/liff';
+
+test('綁定碼：認得出哪家公司、上一小時還有效、再早就失效；群訊息格式', () => {
+  process.env.SESSION_SECRET ??= 'test-secret';
+  const now = Date.UTC(2026, 9, 28, 3, 30);
+  const c = bindCode('org-a', now);
+  assert.match(c, /^[A-HJ-NP-Z2-9]{8}$/);
+  assert.notEqual(c, bindCode('org-b', now));
+  assert.equal(bindCodeOrg(c, ['org-b', 'org-a'], now), 'org-a');
+  assert.equal(bindCodeOrg(c, ['org-a'], now + 3_600_000), 'org-a'); // 下一小時仍收
+  assert.equal(bindCodeOrg(c, ['org-a'], now + 2 * 3_600_000), null); // 再晚就過期
+  assert.equal(bindCodeOrg(c, ['org-b'], now), null);
+
+  assert.equal(parseBindCode(`綁定群記 ${c}`), c);
+  assert.equal(parseBindCode(`@群記 ${c.toLowerCase()}`), c);
+  assert.equal(parseBindCode(c), c);
+  for (const t of ['明天 9 點看場地', `請看 ${c} 這組`, 'ABC', undefined]) assert.equal(parseBindCode(t), null, String(t));
+});

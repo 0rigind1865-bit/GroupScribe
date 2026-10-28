@@ -2,7 +2,7 @@ import { IntroDemo } from './intro-demo';
 import { PLAN_LIMITS, planLines, planPrice, PUBLIC_PLANS } from '@/org/plans';
 import { AskMock, FilesMock, PayrollMock, PunchMock, Shot } from './intro-mocks';
 
-// 官方網站（/about）與認領頁（/claim）共用的介紹區塊。純靜態，唯一的互動在 IntroDemo。
+// 官方網站（/about）與群內說明頁（/claim）共用的介紹區塊。純靜態，唯一的互動在 IntroDemo。
 // 捲動動畫全部是 CSS（globals.css 的 .reveal / .flow-line，animation-timeline: view()）：
 // 不支援的瀏覽器直接顯示內容，只是沒有動畫——不會出現「捲到了卻是空白」。
 
@@ -48,7 +48,7 @@ export function DemoSection({ title = '點一下，看它怎麼整理' }: { titl
 
 const STEPS = [
   { t: '把群記邀進 LINE 工作群', d: '跟邀朋友進群一樣。它會發一次說明，之後就安靜記錄。' },
-  { t: '管理員點連結認領', d: '用 LINE 登入，按一下「認領」，這個群就歸你的公司管理。' },
+  { t: '管理員貼上綁定碼', d: '從後台複製綁定碼貼到群裡，這個群就歸你的公司管理。碼只有管理員拿得到，別人綁不走。' },
   { t: '照常講話，其餘自動發生', d: '行程、待辦、公告自動整理好，你在「把關」確認，全員在 LINE 裡就看得到。' },
 ];
 
@@ -216,7 +216,8 @@ const FAQ = [
     a: '群記會把一句話變成有負責人、有期限的待辦，跨好幾個群一起看今天要做什麼，而且每一筆都能點回原話、經你確認才定案。',
   },
   { q: '資料存在哪裡？怎麼刪除？', a: '存在加密傳輸的雲端資料庫。管理員可以一鍵刪除整個群的資料；把群記移出群組就停止記錄。' },
-  { q: '沒人認領會怎樣？', a: '認領前群記不記錄任何訊息。7 天內沒人認領，它會自動離開群組。' },
+  { q: '沒綁定會怎樣？', a: '綁定前群記不記錄任何訊息。7 天內沒綁定，它會自動離開群組。' },
+  { q: '群裡有其他公司的人，會被搶走嗎？', a: '不會。綁定碼只在你的後台看得到，群裡其他人拿不到。已經綁定的群也不能被別家公司再綁走。其他公司的人一樣能在 LINE 裡看這個群的整理結果。' },
 ];
 
 export function FaqSection() {

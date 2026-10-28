@@ -33,7 +33,7 @@ const ADMIN: Partial<Record<SurfaceId, { name: string; desc: string }>> = {
   attend: { name: '考勤', desc: '員工、補卡審核、報表與薪資' },
   expense: { name: '報帳', desc: '員工代墊的收據、核銷與匯出' },
   platform: { name: '平台管理', desc: '所有公司、未認領的群、方案' },
-  unclaimed: { name: '未認領的群', desc: '等管理員認領，7 天沒人要就退群' },
+  unclaimed: { name: '未認領的群', desc: '等管理員貼綁定碼，7 天沒綁定就退群' },
 };
 
 export type Tt = (key: MsgKey, params?: Record<string, string | number>) => string;

@@ -41,7 +41,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           <ol className="space-y-2 text-sm text-gray-700">
             <li>1. 用 LINE 登入（你就是這個組織的管理員）</li>
             <li>2. 把 GroupScribe 官方帳號邀進你的 LINE 工作群</li>
-            <li>3. 點群裡的認領連結，從那一刻開始自動整理行程與待辦</li>
+            <li>3. 把後台的綁定碼貼到群裡，從那一刻開始自動整理行程與待辦</li>
           </ol>
           <a className="btn-primary w-full" href={`/api/auth/line?next=${encodeURIComponent(back)}`}>
             用 LINE 登入開始
@@ -99,7 +99,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
             建立即表示你代表此組織同意 <a className="underline" href="/terms">服務條款</a> 與 <a className="underline" href="/privacy">隱私權政策</a>。
           </p>
         </form>
-        <p className="text-xs text-gray-500">建好後，把 GroupScribe 官方帳號邀進你的 LINE 群，再點群裡的認領連結。</p>
+        <p className="text-xs text-gray-500">建好後，把 GroupScribe 官方帳號邀進你的 LINE 群，再把後台「群組」頁的綁定碼貼到群裡。</p>
       </div>
     </main>
   );

@@ -114,7 +114,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
               </a>
             </div>
           ) : (
-            <p className="text-sm text-gray-500">沒有。群記被邀進群後，管理員認領前會先出現在這裡，7 天沒人認領會自動退群。</p>
+            <p className="text-sm text-gray-500">沒有。群記被邀進群後，管理員貼綁定碼前會先出現在這裡，7 天沒綁定會自動退群。</p>
           )}
         </section>
 

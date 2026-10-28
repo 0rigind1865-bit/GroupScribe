@@ -139,7 +139,7 @@ export const surfaces = cache(async (): Promise<Surfaces> => {
   // 「未認領的群」不是一家公司：歸在平台這一段（/o/unclaimed 底下的群組頁）
   if (owner) list.push({ key: 'platform', id: 'platform', role: 'platform', label: '平台管理', desc: '所有公司、未認領的群、方案', href: '/platform', rank: 5 });
   if (owner && hasUnclaimed)
-    list.push({ key: 'unclaimed', id: 'unclaimed', role: 'platform', slug: 'unclaimed', label: '未認領的群', desc: '等管理員認領，7 天沒人要就退群', href: '/o/unclaimed/groups', rank: 5.1 });
+    list.push({ key: 'unclaimed', id: 'unclaimed', role: 'platform', slug: 'unclaimed', label: '未認領的群', desc: '等管理員貼綁定碼，7 天沒綁定就退群', href: '/o/unclaimed/groups', rank: 5.1 });
 
   if (!list.length && employees.length) list.push({ ...punch, slugs: slugsFor(employees.map((e) => e.org_id)), orgName: nameFor(employees.map((e) => e.org_id)) });
   list.sort((a, b) => a.rank - b.rank);
