@@ -3,8 +3,8 @@ import { isDm } from '@/core/types';
 import { aiScope, orgOfGroup } from '@/core/quota';
 import { getLLM } from '@/core/config';
 import { parseReceipt, type Receipt } from './receipt';
-import { orgCategories, orgProjects } from './categories';
-import { parseTextExpense, pickPlace, pickProject, pickWhen, spentFields, type Hit } from './text';
+import { addProject, orgCategories, orgProjects } from './categories';
+import { parseTextExpense, pickNewProject, pickPlace, pickProject, pickWhen, spentFields, type Hit } from './text';
 import { parseDate } from './receipt';
 import { classifyNote } from './classify';
 import { withV2Fallback } from './store';
@@ -187,28 +187,33 @@ export async function recordTextExpense(a: {
   const orgId = await orgOfGroup(a.groupId);
   if (!orgId || !(await orgHasExpense(orgId))) return null;
   const cats = await orgCategories(orgId);
+  const uid = a.groupId.slice(3);
+  // 「新增林口專案 便當 110元」：先開專案，剩下的句子照常記帳；只講開專案就回一句（任何人都能新增，跟記帳頁一樣）
+  const made = pickNewProject(a.text);
+  if (made) await addProject(orgId, made.name, uid);
+  const text = made?.rest ?? a.text;
   // 「昨天中午 便當 110元」：先把時間字抽走，規則只看剩下的「便當 110元」；日期／時間照句子，沒講才用訊息時間
-  const when = pickWhen(a.text, a.at);
+  const when = pickWhen(text, a.at);
   // 規則看不懂時改請 AI 抽並判斷是不是記帳（語音逐字稿常有口語、錯字：「加油98起油1156元」；打字也會有：「10/23號要與XX烤肉」→ AI 回不是）
   let hit: (Hit & { alt?: Hit; date?: string | null; time?: string | null; place?: string }) | null =
-    parseTextExpense(when.rest, cats) ?? (await expenseByAi(a.groupId, a.text, a.at, cats));
-  if (!hit) return null;
-  if (hit.alt && (await eachPriceByAi(a.groupId, a.text))) hit = hit.alt;
+    parseTextExpense(when.rest, cats) ?? (await expenseByAi(a.groupId, text, a.at, cats));
+  if (!hit) return made ? { amount: 0, spent_on: '', vendor: '', category: '', invoice_no: '', project: made.name, new_project: true } : null;
+  if (hit.alt && (await eachPriceByAi(a.groupId, text))) hit = hit.alt;
   const spent = spentFields(a.at, hit.date ?? when.date, hit.time ?? when.time);
   const r: Receipt = { amount: hit.amount, spent_on: spent.spent_on, vendor: '', category: hit.category, invoice_no: '', kind: hit.kind ?? 'expense' };
   // 「林口體育館 便當 110元 20個」→ 已有這個專案：專案＝地點；沒有：AI 抽到的地點，再不然猜品項第一個詞（專案影響報表分組，不猜）
   // 語音（有 assetId）字面沒中再問 AI，AI 也說沒提到就沿用他當天上一筆的專案；ponytail: 打字一字不差的機率高，先不多花一次 AI，要的話拿掉 a.assetId 條件
   const projects = await orgProjects(orgId);
-  // 順序：字面講了 → （語音）AI 聽出講了 → 當天打卡的專案地點 → （語音）他當天上一筆的專案
-  const uid = a.groupId.slice(3);
+  // 順序：這句剛新增的 → 字面講了 → （語音）AI 聽出講了 → 當天打卡的專案地點 → （語音）他當天上一筆的專案
   const project =
-    pickProject(a.text, projects) ||
-    (a.assetId ? await projectByAi(a.groupId, a.text, projects) : '') ||
+    made?.name ||
+    pickProject(text, projects) ||
+    (a.assetId ? await projectByAi(a.groupId, text, projects) : '') ||
     (await punchProjectOfDay(orgId, uid, spent.spent_on, projects, spent.spent_at)) ||
     (a.assetId ? await lastProjectOfDay(orgId, uid, spent.spent_on) : '');
   const row = {
     org_id: orgId,
-    line_user_id: a.groupId.slice(3),
+    line_user_id: uid,
     person_name: a.senderName ?? null,
     media_asset_id: a.assetId ?? null,
     ...r,
@@ -225,12 +230,13 @@ export async function recordTextExpense(a: {
     console.warn('文字記帳寫入失敗（migration 022 跑了嗎？）', error.message);
     return null;
   }
-  return data?.length ? { ...r, vendor: hit.item, project, id: data[0].id } : null; // vendor／project 只給回覆顯示用（「（午餐）」「📁 專案」）
+  return data?.length ? { ...r, vendor: hit.item, project, new_project: !!made, id: data[0].id } : null; // vendor／project 只給回覆顯示用（「（午餐）」「📁 專案」）
 }
 
 /** 1:1 回覆文字：「🧾 記好了：9/25 餐飲 $320（全家）」 */
 // url：「我的報帳」連結；有的話金額不對可以自己去改，不用找管理者
 export function receiptReply(r: Receipt, url?: string | null): string {
+  if (r.new_project && !r.amount) return `📁 已新增專案：${r.project}\n之後記帳講到這個名字，就會自動歸到這個專案`;
   const md = `${Number(r.spent_on.slice(5, 7))}/${Number(r.spent_on.slice(8, 10))}`;
   if (r.duplicate) {
     const head = `🧾 這張收據記過了：${md} ${r.category} $${r.amount.toLocaleString('en-US')}${r.vendor ? `（${r.vendor}）` : ''}，這次不再重複記`;
@@ -239,6 +245,6 @@ export function receiptReply(r: Receipt, url?: string | null): string {
   const head = (r.kind === 'income'
     ? `💰 記好了：${md} 收入 $${r.amount.toLocaleString('en-US')}${r.vendor ? `（${r.vendor}）` : ''}`
     : `🧾 記好了：${md} ${r.category} $${r.amount.toLocaleString('en-US')}${r.vendor ? `（${r.vendor}）` : ''}`)
-    + (r.project ? `\n📁 專案：${r.project}` : '');
+    + (r.project ? `\n📁 ${r.new_project ? '已新增專案' : '專案'}：${r.project}` : '');
   return url ? `${head}\n查看或修改 👉 ${url}` : `${head}\n金額不對請跟管理者說`;
 }

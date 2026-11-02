@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { getDb, MEDIA_BUCKET } from '@/db';
 import { myExpenseIdentity, parseExpenseForm } from '@/expense/mine';
-import { orgCategories } from '@/expense/categories';
+import { addProject, orgCategories } from '@/expense/categories';
 import { withV2Fallback } from '@/expense/store';
 
 // 記一筆（Snaptab 全功能移植）：前端用 fetch 送 FormData，回 JSON。
@@ -50,7 +50,6 @@ export async function POST(req: NextRequest) {
   }
   if (cid) recent.set(`${me.line_user_id}:${cid}`, now);
   // 專案清單：用過的名稱順手登記（表還沒建就略過）
-  if (input.project)
-    await db.from('expense_projects').upsert({ org_id: me.org_id, name: input.project, created_by: me.line_user_id }, { onConflict: 'org_id,name', ignoreDuplicates: true }).then(() => {});
+  if (input.project) await addProject(me.org_id, input.project, me.line_user_id);
   return NextResponse.json({ ok: true, photo: !!photo_path || !(file instanceof File && file.size > 0) });
 }

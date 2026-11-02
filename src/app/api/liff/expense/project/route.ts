@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import { myExpenseIdentity } from '@/expense/mine';
-import { renameFileProject } from '@/expense/categories';
+import { addProject, renameFileProject } from '@/expense/categories';
 
 // 專案（Snaptab events）：新增（任何人）、改名（管理者；會連同全公司的紀錄一起改）
 export async function POST(req: NextRequest) {
@@ -26,10 +26,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const { error } = await db
-    .from('expense_projects')
-    .upsert({ org_id: me.org_id, name, created_by: me.line_user_id }, { onConflict: 'org_id,name', ignoreDuplicates: true });
-  // 表還沒建（migration 027）也算成功：名稱會在記第一筆時存進紀錄
-  if (error) console.warn('專案清單寫入失敗（migration 027 跑了嗎？）', error.message);
+  await addProject(me.org_id, name, me.line_user_id);
   return NextResponse.json({ ok: true });
 }

@@ -16,6 +16,7 @@ export type Receipt = {
   duplicate?: boolean; // 這張之前記過了、這次沒再記（只給 1:1 回覆用）
   id?: string; // 那筆 expenses 的 id（只給 1:1 回覆的連結用，點了直接開那筆）
   project?: string; // 歸到的專案（字面、AI、或當天打卡地點）（只給 1:1 回覆用，讓本人一眼看出沿用錯了）
+  new_project?: boolean; // 專案是這句話剛新增的；amount 為 0＝只開了專案、沒記帳（只給 1:1 回覆用）
 };
 
 const INVOICE_RE = /^[A-Z]{2}\d{8}$/;

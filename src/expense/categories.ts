@@ -54,6 +54,14 @@ export async function orgProjects(orgId: string): Promise<string[]> {
   return mergeProjects((named ?? []).map((p) => p.name), (used ?? []).map((p) => p.project), (files ?? []).map((f: any) => f.project));
 }
 
+/** 登記一個專案名稱（已有就略過）。表還沒建（migration 027）也不算失敗：名稱會在記第一筆時存進紀錄 */
+export async function addProject(orgId: string, name: string, by: string): Promise<void> {
+  const { error } = await getDb()
+    .from('expense_projects')
+    .upsert({ org_id: orgId, name, created_by: by }, { onConflict: 'org_id,name', ignoreDuplicates: true });
+  if (error) console.warn('專案清單寫入失敗（migration 027 跑了嗎？）', error.message);
+}
+
 /** 專案改名時，公司各群組裡歸在舊名下的檔案一起改（報帳紀錄由呼叫端改）；欄位還沒建（007）就略過 */
 export async function renameFileProject(orgId: string, from: string, to: string): Promise<void> {
   const db = getDb();

@@ -148,7 +148,7 @@ test('parseExpenseForm：日期沒填用今天、付款方式白名單、座標�
 });
 
 // ── 文字／語音記帳（X2-6）：寧可漏記不要誤記 ──
-import { parseTextExpense, pickPlace, pickProject } from '../src/expense/text';
+import { parseTextExpense, pickNewProject, pickPlace, pickProject } from '../src/expense/text';
 import { EXPENSE_CATEGORIES } from '../src/expense/receipt';
 
 test('parseTextExpense：品項＋金額要中，分類猜得出來', () => {
@@ -180,6 +180,29 @@ test('parseTextExpense：單價×數量', () => {
   assert.equal(parseTextExpense('便當 110元 20個 共2200元', EXPENSE_CATEGORIES), null); // 兩個金額：看不懂就不記
   assert.equal(parseTextExpense('3 個人', EXPENSE_CATEGORIES), null);
   assert.equal(parseTextExpense('便當 20個', EXPENSE_CATEGORIES), null); // 沒寫錢
+});
+
+test('pickNewProject：聽得懂「新增 XX 專案」的各種講法，剩下的句子留著記帳', () => {
+  assert.deepEqual(pickNewProject('新增林口體育館專案'), { name: '林口體育館', rest: '' });
+  assert.deepEqual(pickNewProject('新增 K SPARK 專案'), { name: 'K SPARK', rest: '' });
+  assert.deepEqual(pickNewProject('新增 2026跨年 專案'), { name: '2026跨年', rest: '' });
+  assert.deepEqual(pickNewProject('幫我新增一個林口體育館的專案，便當 110 元'), { name: '林口體育館', rest: '便當 110 元' });
+  assert.deepEqual(pickNewProject('建立一個叫大巨蛋的專案'), { name: '大巨蛋', rest: '' });
+  assert.deepEqual(pickNewProject('便當 110元 新增林口專案'), { name: '林口', rest: '便當 110元' });
+  assert.deepEqual(pickNewProject('新增林口專案然後便當110元'), { name: '林口', rest: '便當110元' });
+  assert.deepEqual(pickNewProject('新增專案 台北小巨蛋'), { name: '台北小巨蛋', rest: '' });
+  assert.deepEqual(pickNewProject('新增專案叫林口，午餐 120'), { name: '林口', rest: '午餐 120' });
+});
+
+test('pickNewProject：沒講名字、或不是要開專案 → null', () => {
+  for (const t of ['新增專案', '新增一個專案', '新增新專案', '新增一個新的專案', '新增一筆便當到林口專案', '新增一筆便當110元林口專案', '要新增報價單給林口專案', '林口專案 便當 110元', '午餐 120', '新增專案便當110元']) {
+    assert.equal(pickNewProject(t), null, t);
+  }
+});
+
+test('receiptReply：新增專案——只開專案回一句，順便記帳就標「已新增專案」', () => {
+  assert.equal(receiptReply({ amount: 0, spent_on: '', vendor: '', category: '', invoice_no: '', project: '林口', new_project: true }), '📁 已新增專案：林口\n之後記帳講到這個名字，就會自動歸到這個專案');
+  assert.match(receiptReply({ amount: 110, spent_on: '2026-10-19', vendor: '便當', category: '餐飲', invoice_no: '', project: '林口', new_project: true }), /^🧾 記好了：10\/19 餐飲 \$110（便當）\n📁 已新增專案：林口\n/);
 });
 
 test('pickProject：只認已有的專案，多個取最長', () => {

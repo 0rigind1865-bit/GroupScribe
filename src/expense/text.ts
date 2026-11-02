@@ -61,6 +61,25 @@ export function pickProject(text: string, projects: readonly string[]): string {
   return projects.filter((p) => p.length >= 2 && text.includes(p)).sort((a, b) => b.length - a.length)[0] ?? '';
 }
 
+// 「新增林口體育館專案」「幫我建立一個叫大巨蛋的專案」；名稱不跨標點，也不跨「給／到」（「新增報價單給林口專案」不是要開專案）
+const NEW_PROJECT = /(?:請|麻煩|幫我|我要|要|先)*(?:新增|新建|建立)\s*(?:一個|個)?\s*(?:新的?)?\s*(?:叫做?|名為)?\s*(?<name>[^，,。、！!？?；;：:\n給到]{1,30}?)\s*(?:的|這個)?\s*專案/;
+// 「新增專案 林口體育館」「新增專案叫林口，午餐 120」：名稱在後面，到空白、標點或句尾為止
+const NEW_PROJECT_AFTER = /(?:請|麻煩|幫我|我要|要|先)*(?:新增|新建|建立)\s*(?:一個|個)?\s*(?:新的?)?\s*專案\s*(?:叫做?|名稱是?|名為|[:：])?\s*(?<name>[^\s，,。、！!？?；;：:]{2,30})(?=$|[\s，,。、！!？?；;])/;
+// 「新增一個專案」沒講名字；「新增一筆便當 110 元林口專案」是記帳
+const NOT_PROJECT_NAME = /^(?:一個|這個|那個)?(?:新的?)?$|筆|\d\s*[元塊]/;
+
+/**
+ * 句子裡的「新增 XX 專案」→ 專案名稱＋拿掉這段的句子（剩下的可能還有一筆帳）；沒講 → null。
+ * ponytail: 「新增待辦 明天開林口專案會議」會把「待辦 明天開林口」當名稱——回覆看得到，管理者可改名併回；真的常錯再限制名稱不含空白
+ */
+export function pickNewProject(text: string): { name: string; rest: string } | null {
+  const m = text.match(NEW_PROJECT) ?? text.match(NEW_PROJECT_AFTER);
+  const name = m?.groups?.name.trim() ?? '';
+  if (name.length < 2 || NOT_PROJECT_NAME.test(name)) return null; // 一個字 pickProject 也不認，之後對不回來
+  const rest = text.replace(m![0], ' ').replace(/\s+/g, ' ').replace(/^[\s，,。、]*(?:然後|接著)?[\s，,。、]*/, '').trim();
+  return { name, rest };
+}
+
 const TIME_WORD = /^(今天|昨天|前天|早上|上午|中午|下午|傍晚|晚上|半夜|凌晨)$/;
 
 // 句子裡的時間字：「昨天中午 便當 110元」「10/3 停車 50」「下午3點半 咖啡 55」

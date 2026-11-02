@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PAD_KEYS, evaluate, isOp, tap, OPS } from '@/expense/calc';
 import { classifyNote } from '@/expense/classify';
+import { pickNewProject, pickProject } from '@/expense/text';
 import { Icon } from '@/expense/icons';
 import type { CategoryItem } from '@/expense/categories';
 import { PAY_METHODS } from '@/expense/receipt';
@@ -141,16 +142,19 @@ export function AddView({
     if (listening) return dictRef.current?.stop();
     if (!isSpeechSupported()) return onToast('這個瀏覽器不支援語音，請改用鍵盤上的麥克風');
     setInterim('');
+    let said = ''; // 這次講的全部：一句話可能被切成好幾段定稿，「新增林口」「專案」要合起來看
     const d = startDictation({
       lang: 'zh-TW',
       onInterim: setInterim,
       onFinal: (t) => {
+        said = said ? `${said} ${t}` : t;
         setNote((p) => (p ? `${p} ${t}` : t));
         setInterim('');
       },
       onEnd: () => {
         setListening(false);
         setInterim('');
+        voiceProject(said);
       },
       onError: () => {
         setListening(false);
@@ -178,17 +182,33 @@ export function AddView({
     fetch('/api/liff/expense/project', { method: 'POST', body: fd })
       .then((r) => r.json())
       .catch(() => ({ ok: false, error: '沒有網路' }));
+  const createProject = async (name: string) => {
+    const fd = new FormData();
+    fd.set('name', name);
+    const r = await post(fd);
+    if (!r.ok) return onToast(`✗ ${r.error ?? '新增失敗'}`);
+    onNewProject(name);
+    setProject(name);
+    onToast(`✓ 已新增專案：${name}`);
+  };
+  // 語音講到專案：「新增 XX 專案」→ 建好並選上（這句從備註拿掉）；講到已有的專案 → 自動選上。
+  // ponytail: 這裡只比對字面，聽錯字就選不到（手動選）；LINE 語音才有 AI 幫忙認
+  const voiceProject = async (said: string) => {
+    const made = pickNewProject(said);
+    if (made) {
+      setNote((p) => p.replace(said, made.rest).trim());
+      return createProject(made.name);
+    }
+    const hit = pickProject(said, projects);
+    if (!hit) return;
+    setProject(hit);
+    onToast(`✓ 已選專案：${hit}`);
+  };
   const onProject = async (v: string) => {
     if (v === NEW) {
       const name = window.prompt('新增專案名稱')?.trim().slice(0, 60);
-      if (!name) return;
-      const fd = new FormData();
-      fd.set('name', name);
-      const r = await post(fd);
-      if (!r.ok) return onToast(`✗ ${r.error ?? '新增失敗'}`);
-      onNewProject(name);
-      setProject(name);
-      return onToast('✓ 已新增專案');
+      if (name) await createProject(name);
+      return;
     }
     if (v === RENAME) {
       const to = window.prompt('重新命名專案（全公司這個專案的紀錄都會一起改）', project)?.trim().slice(0, 60);
