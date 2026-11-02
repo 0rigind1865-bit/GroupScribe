@@ -24,7 +24,11 @@ export type PunchLabels = {
   locating: string;
   geoUnsupported: string;
   geoDenied: string;
-  geoFailed: string; // 含 {msg}
+  geoFailed: string;
+  geoFailedHint: string;
+  geoHelpIos: string; // 一行一步
+  geoHelpAndroid: string; // 一行一步
+  geoRetry: string;
   inRange: string; // 含 {name}
   outOfRange: string;
   outOfRangeNear: string; // 含 {name}、{m}
@@ -50,7 +54,7 @@ export function PunchPanel({ locations, labels, next = 'in' }: { locations: Punc
   const [busy, setBusy] = useState<'in' | 'out' | null>(null);
   const [err, setErr] = useState('');
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [geoDenied, setGeoDenied] = useState(false);
+  const [geoProblem, setGeoProblem] = useState<'denied' | 'failed' | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -61,11 +65,12 @@ export function PunchPanel({ locations, labels, next = 'in' }: { locations: Punc
   useEffect(() => {
     if (!navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
-      (p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      (e) => {
-        // 拒絕定位要當場說：原本靜默，狀態列永遠停在「定位中…」（審查 F39）；其他失敗按下時會再要一次
-        if (e.code === e.PERMISSION_DENIED) setGeoDenied(true);
+      (p) => {
+        setCoords({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setGeoProblem(null);
       },
+      // 失敗要當場說：原本靜默，狀態列永遠停在「定位中…」（審查 F39）
+      (e) => setGeoProblem(e.code === e.PERMISSION_DENIED ? 'denied' : 'failed'),
       { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 },
     );
     return () => navigator.geolocation.clearWatch(id);
@@ -206,7 +211,7 @@ export function PunchPanel({ locations, labels, next = 'in' }: { locations: Punc
       (p) => submit(type, p.coords.latitude, p.coords.longitude),
       (e) => {
         setBusy(null);
-        setErr(e.code === e.PERMISSION_DENIED ? labels.geoDenied : labels.geoFailed.replace('{msg}', e.message));
+        setGeoProblem(e.code === e.PERMISSION_DENIED ? 'denied' : 'failed');
       },
       { enableHighAccuracy: true, timeout: 15000 },
     );
@@ -237,12 +242,31 @@ export function PunchPanel({ locations, labels, next = 'in' }: { locations: Punc
                 ? labels.outOfRangeNear.replace('{name}', near.name).replace('{m}', String(near.m))
                 : labels.outOfRange}
           </span>
-        ) : geoDenied ? (
-          <span className="font-bold text-red-600">{labels.geoDenied}</span>
+        ) : geoProblem ? (
+          <span className="font-bold text-red-600">{geoProblem === 'denied' ? labels.geoDenied : labels.geoFailed}</span>
         ) : (
           <span className="text-gray-500">{labels.locatingStatus}</span>
         )}
       </div>
+
+      {/* 只說「請允許定位」長輩不會改：直接列出這支手機的步驟（geoProblem 只在瀏覽器裡才有值，這裡讀得到 navigator）。
+          擋在按鈕前面：沒定位打不了卡，這時候最該看的就是這段 */}
+      {geoProblem && !coords && (
+        <div className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          {geoProblem === 'denied' ? (
+            <ol className="list-decimal space-y-1.5 pl-5">
+              {(/iPhone|iPad|iPod/.test(navigator.userAgent) ? labels.geoHelpIos : labels.geoHelpAndroid).split('\n').map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          ) : (
+            <p>{labels.geoFailedHint}</p>
+          )}
+          <button type="button" onClick={() => location.reload()} className="btn mt-3 w-full">
+            {labels.geoRetry}
+          </button>
+        </div>
+      )}
 
       {/* 定位（最長 15 秒）到送出完成前都是 busy：按鈕裡轉圈。f.submit() 不觸發 submit 事件，
           全站的 is-submitting 轉圈抓不到這裡，所以自己畫；spinner 用 currentColor，跟著按鈕字色。

@@ -1,6 +1,7 @@
 import { TaskCircle, realAssignee } from '@/app/ui/item-marker';
 import { ConfirmIcon, DoneIcon, PendingBadge } from '@/app/ui/review-ui';
 import { Badge } from '@/app/ui/badge';
+import { AddFriendCard } from '@/app/ui/add-friend-card';
 import { Banner } from '@/app/ui/banner';
 import { Empty } from '@/app/ui/empty';
 import { DetailSheet, SourceQuotes } from '@/app/ui/detail-sheet';
@@ -509,6 +510,7 @@ export default async function MemberView({
               </section>
             )}
             <SubscribeToggle groupId={groupId} back={here} enabled={!!sub?.enabled} error={sp.suberror === 'full' ? 'full' : sp.suberror ? 'fail' : undefined} />
+            <AddFriendCard tt={tt} />
           </>
         )}
 

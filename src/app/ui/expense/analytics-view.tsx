@@ -215,7 +215,8 @@ export function AnalyticsView({
         <div className="flex h-36 items-end gap-2">
           {trend.map((m) => (
             <div key={m.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <span className="text-[10px] text-gray-500 tabular-nums">{m.amt ? fmtMoney(m.amt) : ''}</span>
+              {/* 用 rem 寫，避開 .me-text 的放大：一欄才 40px，放大後金額會撞到隔壁欄 */}
+              <span className="text-[0.625rem] text-gray-500 tabular-nums">{m.amt ? fmtMoney(m.amt) : ''}</span>
               <span className="bar-grow-y w-full rounded-t bg-emerald-600" style={{ height: `${(m.amt / monthMax) * 80}%` }} />
               <span className="text-xs text-gray-500">{m.label}</span>
             </div>

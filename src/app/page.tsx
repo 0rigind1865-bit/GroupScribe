@@ -52,7 +52,7 @@ export default async function Root({ searchParams }: { searchParams: Promise<Rec
     // 沒有任何身分：中性文案，不對可能是協力廠商的人講打卡與管理員（審查 F52）
     return (
       // 拿到加入碼的新員工也會落到這裡：給「輸入加入碼」主鈕與語言地球（T10 第 2 輪）
-      <div className="mx-auto max-w-md pb-8">
+      <div className="me-text mx-auto max-w-md pb-8">
         <BrandBar link={false} right={<LangMenu loc={loc} back="/" />} />
         <main className="px-6 pt-4 text-center">
           <p className="text-sm text-gray-500">{tt('HOME_NONE')}</p>
@@ -106,7 +106,7 @@ export default async function Root({ searchParams }: { searchParams: Promise<Rec
   );
 
   return (
-    <div className="mx-auto max-w-md pb-8">
+    <div className="me-text mx-auto max-w-md pb-8">
       <BrandBar link={false} right={<LangMenu loc={loc} back="/?menu=1" />} />
       <main className="px-4">
         {back && (

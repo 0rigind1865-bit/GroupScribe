@@ -4,8 +4,8 @@
   "PUNCH_OUT_BTN": "Absen Keluar",
   "LOCATING": "Mencari lokasi…",
   "GEO_UNSUPPORTED": "Browser ini tidak mendukung lokasi. Silakan buka lewat LINE di ponsel.",
-  "GEO_DENIED": "Izinkan akses lokasi lalu coba lagi",
-  "GEO_FAILED": "Gagal mendapatkan lokasi: {msg}",
+  "GEO_DENIED": "LINE belum bisa memakai lokasi. Ikuti langkah berikut",
+  "GEO_FAILED": "Lokasi Anda tidak ditemukan",
   "MSG_PUNCH_IN_OK": "Absen masuk berhasil ✓",
   "MSG_PUNCH_OUT_OK": "Absen keluar berhasil ✓",
   "MSG_JOINED": "Permintaan terkirim. Tunggu admin mengaktifkan akun Anda.",
@@ -148,5 +148,12 @@
   "THEME_LABEL": "Tampilan",
   "THEME_AUTO": "Ikuti perangkat",
   "THEME_LIGHT": "Terang",
-  "THEME_DARK": "Gelap"
+  "THEME_DARK": "Gelap",
+  "GEO_FAILED_HINT": "Pastikan lokasi ponsel menyala, pindah ke dekat jendela atau luar ruangan, lalu tekan tombol di bawah.",
+  "GEO_HELP_IOS": "Buka Pengaturan ponsel\nGulir ke bawah dan pilih LINE\nPilih Lokasi\nPilih Saat Menggunakan App\nKembali ke sini dan tekan tombol di bawah",
+  "GEO_HELP_ANDROID": "Buka Setelan ponsel\nPilih Aplikasi\nCari dan pilih LINE\nPilih Izin, lalu Lokasi\nPilih Izinkan hanya saat aplikasi digunakan\nKembali ke sini dan tekan tombol di bawah",
+  "GEO_RETRY": "Coba lagi",
+  "FRIEND_TITLE": "Cara membuka lain kali",
+  "FRIEND_DESC": "Tambahkan GroupScribe sebagai teman. Di bawah obrolannya ada tombol tetap, tekan untuk membuka halaman ini.",
+  "FRIEND_BTN": "Tambah teman"
 }

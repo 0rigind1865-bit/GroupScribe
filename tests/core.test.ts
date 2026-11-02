@@ -345,3 +345,29 @@ test('綁定碼：認得出哪家公司、上一小時還有效、再早就失�
   assert.equal(parseBindCode(c), c);
   for (const t of ['明天 9 點看場地', `請看 ${c} 這組`, 'ABC', undefined]) assert.equal(parseBindCode(t), null, String(t));
 });
+
+// ── 加好友提示：只有 LINE 明確回 404 才算沒加；LINE 故障時不該一直嘮叨 ──
+import { isBotFriend } from '../src/core/liff';
+test('isBotFriend：404＝沒加，其他失敗當有加，有加的會記住', async () => {
+  const realFetch = globalThis.fetch;
+  const realToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+  process.env.LINE_CHANNEL_ACCESS_TOKEN = 't';
+  let status = 404;
+  let calls = 0;
+  globalThis.fetch = (async () => (calls++, new Response(null, { status }))) as typeof fetch;
+  try {
+    assert.equal(await isBotFriend('U1'), false);
+    status = 500;
+    assert.equal(await isBotFriend('U1'), true); // 故障不提示，也不記住
+    status = 200;
+    assert.equal(await isBotFriend('U1'), true);
+    calls = 0;
+    status = 404;
+    assert.equal(await isBotFriend('U1'), true); // 記住了，不再打 API
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    if (realToken === undefined) delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
+    else process.env.LINE_CHANNEL_ACCESS_TOKEN = realToken;
+  }
+});

@@ -4,7 +4,7 @@ import { safeNext } from '@/http';
 // 漏斗（商業計劃 L1）：記成員從哪個觸點打開 LIFF。
 // 觸點連結帶 ?src=，單群觸點再帶 ?g=<groupId> 直接進該群（見 ingest.ts 的 liffUrl）。
 
-export const SOURCES = ['notice', 'answer', 'digest'] as const;
+export const SOURCES = ['notice', 'answer', 'digest', 'pin', 'richmenu'] as const;
 export type Source = (typeof SOURCES)[number];
 
 type Sp = Record<string, string | string[] | undefined>;

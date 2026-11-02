@@ -826,6 +826,30 @@ details[open] > .ctx-pill::before { content: ''; position: fixed; inset: 0; z-in
 .home-card--dark { border-top: 0; border-radius: 0 0 14px 14px; }
 .home-last { flex-shrink: 0; align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 9999px; background: #e3efe9; color: #0f5c46; font-size: 11px; font-weight: 700; }
 
+/* 個人端放大字（/a、/g、首頁選單）：這裡的使用者可能是看不清小字的長輩，而藏在選單裡的「大字模式」他們不會去開，
+   所以直接把下限拉高：最小 14px、內文 16px。管理端是電腦密集版面，不動。
+   Tailwind 的 text-xs 等走 --text-* 變數，這裡換值就全跟著變；text-[11px] 這種寫死的逐一蓋掉，頁面與共用元件都不用改 */
+.me-text {
+  --text-xs: 14px;
+  --text-sm: 16px;
+  --text-base: 17px;
+}
+.me-text .text-\[10px\],
+.me-text .text-\[11px\],
+.me-text .text-\[12px\] { font-size: 14px; }
+.me-text .text-\[13px\] { font-size: 15px; }
+.me-text .text-\[15px\] { font-size: 17px; }
+.me-text .id-row-desc,
+.me-text .id-sec,
+.me-text .id-tool-org,
+.me-text .home-sec,
+.me-text .home-last { font-size: 14px; }
+.me-text .id-row-name { font-size: 17px; }
+.me-text .id-role,
+.me-text .ctx-pill,
+.me-text .id-all { font-size: 15px; }
+.me-text .floating-nav a { font-size: 14px; }
+
 /* 按鈕與輸入框已全尺寸 44px（設計稿桌機也是 44）；這裡只剩手機放大勾選框 */
 @media (max-width: 767px) {
   input[type="checkbox"] {

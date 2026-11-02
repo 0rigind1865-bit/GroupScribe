@@ -4,8 +4,8 @@
   "PUNCH_OUT_BTN": "Chấm công ra",
   "LOCATING": "Đang định vị…",
   "GEO_UNSUPPORTED": "Trình duyệt này không hỗ trợ định vị. Vui lòng mở bằng LINE trên điện thoại.",
-  "GEO_DENIED": "Vui lòng cho phép truy cập vị trí rồi thử lại",
-  "GEO_FAILED": "Định vị thất bại: {msg}",
+  "GEO_DENIED": "LINE chưa dùng được vị trí. Hãy làm theo các bước sau",
+  "GEO_FAILED": "Không tìm thấy vị trí của bạn",
   "MSG_PUNCH_IN_OK": "Đã chấm công vào ✓",
   "MSG_PUNCH_OUT_OK": "Đã chấm công ra ✓",
   "MSG_JOINED": "Đã gửi yêu cầu. Vui lòng chờ quản lý kích hoạt tài khoản.",
@@ -148,5 +148,12 @@
   "THEME_LABEL": "Giao diện",
   "THEME_AUTO": "Theo máy",
   "THEME_LIGHT": "Sáng",
-  "THEME_DARK": "Tối"
+  "THEME_DARK": "Tối",
+  "GEO_FAILED_HINT": "Hãy kiểm tra định vị đã bật, đến gần cửa sổ hoặc ra ngoài trời, rồi bấm nút bên dưới.",
+  "GEO_HELP_IOS": "Mở Cài đặt của điện thoại\nKéo xuống và chọn LINE\nChọn Vị trí\nChọn Khi dùng ứng dụng\nQuay lại đây và bấm nút bên dưới",
+  "GEO_HELP_ANDROID": "Mở Cài đặt của điện thoại\nChọn Ứng dụng\nTìm và chọn LINE\nChọn Quyền, rồi chọn Vị trí\nChọn Chỉ cho phép khi dùng ứng dụng\nQuay lại đây và bấm nút bên dưới",
+  "GEO_RETRY": "Thử lại",
+  "FRIEND_TITLE": "Lần sau mở thế nào?",
+  "FRIEND_DESC": "Kết bạn với GroupScribe. Bên dưới khung chat sẽ có nút cố định, bấm vào là mở trang này.",
+  "FRIEND_BTN": "Kết bạn"
 }

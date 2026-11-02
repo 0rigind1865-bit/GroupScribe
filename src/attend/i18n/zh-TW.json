@@ -4,8 +4,8 @@
   "PUNCH_OUT_BTN": "下班打卡",
   "LOCATING": "定位中…",
   "GEO_UNSUPPORTED": "這個瀏覽器不支援定位，請改用手機 LINE 開啟",
-  "GEO_DENIED": "請允許定位權限後再試一次",
-  "GEO_FAILED": "定位失敗：{msg}",
+  "GEO_DENIED": "LINE 還不能用定位，請照下面做",
+  "GEO_FAILED": "找不到你的位置",
   "MSG_PUNCH_IN_OK": "上班打卡完成 ✓",
   "MSG_PUNCH_OUT_OK": "下班打卡完成 ✓",
   "MSG_JOINED": "已送出加入申請，請等管理員啟用帳號",
@@ -148,5 +148,12 @@
   "THEME_LABEL": "外觀",
   "THEME_AUTO": "跟系統",
   "THEME_LIGHT": "淺色",
-  "THEME_DARK": "深色"
+  "THEME_DARK": "深色",
+  "GEO_FAILED_HINT": "請確認手機的定位有打開，走到窗邊或室外，再按下面的按鈕。",
+  "GEO_HELP_IOS": "打開手機的「設定」\n往下找到「LINE」，點進去\n點「位置」\n選「使用 App 期間」\n回到這裡，按下面的按鈕",
+  "GEO_HELP_ANDROID": "打開手機的「設定」\n點「應用程式」\n找到「LINE」，點進去\n點「權限」，再點「位置」\n選「使用應用程式時允許」\n回到這裡，按下面的按鈕",
+  "GEO_RETRY": "再試一次",
+  "FRIEND_TITLE": "下次怎麼打開？",
+  "FRIEND_DESC": "加群記好友，和群記的聊天室下面就有固定按鈕，一按就打開這裡。",
+  "FRIEND_BTN": "加群記好友"
 }

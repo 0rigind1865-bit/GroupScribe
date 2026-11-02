@@ -274,6 +274,7 @@ src/
   | 送出結果提示條（`SoftNav`，`.softnav-note`） | Toast（Snackbar） | 成功 4 秒自己收、錯誤要按「知道了」；換頁收掉；手機批次列浮出時改貼頂端；字依語系 |
   | 圖表進場（`.bar-grow-x`／`.bar-grow-y`／`.chart-fade`） | Chart | 長條從起點長出、整張圖淡入；只做進場，減少動態效果時不動 |
   | `PageHeader` | Header ＋ Link（返回） | 返回是硬編碼路徑，不用 history.back |
+- **個人端字比較大**（`/a`、`/g`、首頁選單，`globals.css` 的 `.me-text`）：最小 14px、內文 16px。使用者可能是看不清小字的長輩，直接拉高下限，不做要自己去開的大字模式。頁面照常寫 `text-xs`、`text-[11px]`，這層會自動放大；管理端不受影響
 - **三支守門測試**把紀律變成 CI：`routes`（連結必帶 org 前綴）、`colors`（深色 remap 齊全、
   indigo/teal 不復活）、`i18n`（五語系 key 一致、參數不漏）
 
@@ -315,6 +316,9 @@ src/
 
 每家組織每月有 AI 呼叫上限（`org_settings.monthly_ai_calls`，free 1,500／starter 6,000／team 20,000，null＝不限）：
 用完後訊息照存、暫停整理，方案頁與今天頁會顯示；用量記在 `org_usage`（migration 018）。
+**固定入口（不用找連結）**：`npx tsx scripts/richmenu.ts` 把「打開群記」大按鈕裝到群記聊天室下面（LINE 圖文選單，好友才看得到；`--preview 圖.png` 先看圖、`--remove` 拿掉）。
+沒加好友的人，`/a`、`/g` 頁面最下面會出現「加群記好友」卡（要設 `LINE_BOT_BASIC_ID`）。群組裡的入口：綁定成功時群記多送一則短訊，請管理員長按「設為公告」——LINE 不開放 bot 自己設。
+
 服務條款與隱私權政策在 `/terms`、`/privacy`（草稿，收費前請律師審閱）。
 
 方案內容與價格的唯一來源是 `src/org/plans.ts`（方案頁、首頁介紹都從這裡產生）。另外兩條規則：

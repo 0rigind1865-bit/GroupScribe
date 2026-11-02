@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { isGroupMember, liffId, liffUser, myGroups } from '@/core/liff';
 import { liffStatePath, logFunnel, parseLiffEntry } from '@/core/funnel';
 import { IdentityBar, identityBarShown } from '@/app/ui/identity-bar';
+import { AddFriendCard } from '@/app/ui/add-friend-card';
 import { surfaces } from '@/org/surfaces';
 import { groupSurfaces } from '@/org/surface-groups';
 import { adminPendingKey } from '@/org/pending';
@@ -72,7 +73,7 @@ export default async function LiffHome({ searchParams }: { searchParams: Promise
           </a>
         ))}
       </div>
-
+      <AddFriendCard tt={tt} className="mt-4" />
     </main>
   );
 }

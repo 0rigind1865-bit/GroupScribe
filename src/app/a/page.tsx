@@ -7,6 +7,7 @@ import { locale, t, type MsgKey } from '@/attend/i18n';
 import { Banner } from '@/app/ui/banner';
 import { Badge, PunchBadge } from '@/app/ui/badge';
 import { Empty } from '@/app/ui/empty';
+import { AddFriendCard } from '@/app/ui/add-friend-card';
 import { AttendLiffBoot, AttendShell } from './shell';
 import { itemsOf } from '@/org/surface-groups';
 import { shellData, todayLabel } from './shell-data';
@@ -108,6 +109,7 @@ export default async function AttendHome({
             </a>
           )}
         </div>
+        <AddFriendCard tt={tt} className="mt-4" />
       </AttendShell>
     );
   }
@@ -154,6 +156,10 @@ export default async function AttendHome({
           geoUnsupported: tt('GEO_UNSUPPORTED'),
           geoDenied: tt('GEO_DENIED'),
           geoFailed: tt('GEO_FAILED'),
+          geoFailedHint: tt('GEO_FAILED_HINT'),
+          geoHelpIos: tt('GEO_HELP_IOS'),
+          geoHelpAndroid: tt('GEO_HELP_ANDROID'),
+          geoRetry: tt('GEO_RETRY'),
           inRange: tt('IN_RANGE'),
           outOfRange: tt('OUT_OF_RANGE'),
           outOfRangeNear: tt('OUT_OF_RANGE_NEAR'),
@@ -179,6 +185,7 @@ export default async function AttendHome({
           <p className="text-sm text-gray-500">{tt('NO_PUNCH_TODAY')}</p>
         )}
       </section>
+      <AddFriendCard tt={tt} className="mt-4" />
     </AttendShell>
   );
 }

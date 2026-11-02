@@ -111,6 +111,13 @@ export const withLiffEntry = (text: string): string => {
 想每天收到提醒：先點我的頭像「加入好友」，再從上面連結打開提醒。只有你收得到，群裡不會出現訊息。${legal}`;
 };
 
+// 進群告知會被聊天沖走，LINE 也不開放 bot 自己設公告：另送一則短訊，請管理員設成群組公告，
+// 成員（尤其不熟手機的）才有一個永遠在群組最上面的入口
+export const pinNotice = (groupId: string): string | null => {
+  const url = liffUrl({ g: groupId, src: 'pin' });
+  return url && `📌 行程、待辦都在這裡 👉 ${url}\n\n（管理員：長按這則訊息，選「設為公告」，大家隨時在群組最上面找得到）`;
+};
+
 // 低資訊過濾（規劃書第 1 節推論 3）：只留原始紀錄，不進解析與向量化
 // ponytail: 規則式全字匹配，誤放行只是多一點 embedding 費用，之後照實際數據調整
 const LOW_INFO_RE =
@@ -156,15 +163,16 @@ export async function getChannelId(): Promise<string> {
 // 1:1 但還不屬於任何公司：不記錄任何內容，只回引導（reply 免費）。
 export function dmNotice(): string {
   const base = process.env.APP_BASE_URL?.replace(/\/$/, '');
+  const url = liffUrl({ src: 'notice' }); // 群裡的成員加好友也會收到這則：他們要的是看整理，不是怎麼開通
   return `你好，我是群記 🦉
 我主要在 LINE 群組裡工作：把我邀進你的工作群，我會安靜把對話整理成行程、待辦與公告。
-
-怎麼開始：
+${url ? `\n你的群組已經有群記了？看整理 👉 ${url}\n` : ''}
+想自己開始用：
 1. 打開你的 LINE 群 → 邀請 → 選「群記」
-2. 我會在群裡貼一個認領連結，管理員點一下就好
+2. 把群記後台「群組」頁的綁定碼貼到群裡
 （LINE 規定一個群只能有一個官方帳號：群裡已有其他機器人時，要先移出它）
 
-公司認領好群組之後，這個 1:1 聊天室也會變成你的個人筆記。
+公司綁定好群組之後，這個 1:1 聊天室也會變成你的個人筆記。
 ${base ? `看看群記怎麼運作：${base}/about` : ''}
 （在那之前，這個 1:1 聊天室我不會記錄任何內容）`.trim();
 }
@@ -294,7 +302,8 @@ export async function sendJoinNotice(groupId: string, orgId: string, replyToken?
   const connector = getConnector();
   if (!enabled) return void (replyToken && prefix && (await connector.reply(replyToken, prefix)));
   const msg = (prefix ? `${prefix}\n\n` : '') + withLiffEntry(text);
-  const sent = replyToken ? (await connector.reply(replyToken, msg), 'ok') : await connector.push?.(groupId, msg);
+  const pin = pinNotice(groupId);
+  const sent = replyToken ? (await connector.reply(replyToken, pin ? [msg, pin] : msg), 'ok') : await connector.push?.(groupId, msg);
   if (sent !== 'ok') return console.error('進群告知送出失敗', groupId, sent);
   await getDb()
     .from('consent_log')

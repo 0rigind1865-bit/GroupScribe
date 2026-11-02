@@ -4,8 +4,8 @@
   "PUNCH_OUT_BTN": "Punch Out",
   "LOCATING": "Locating…",
   "GEO_UNSUPPORTED": "This browser doesn't support location. Please open in LINE on your phone.",
-  "GEO_DENIED": "Please allow location access and try again",
-  "GEO_FAILED": "Location failed: {msg}",
+  "GEO_DENIED": "LINE cannot use your location yet. Follow these steps",
+  "GEO_FAILED": "Cannot find your location",
   "MSG_PUNCH_IN_OK": "Punched in ✓",
   "MSG_PUNCH_OUT_OK": "Punched out ✓",
   "MSG_JOINED": "Request sent. Please wait for the admin to activate your account.",
@@ -148,5 +148,12 @@
   "THEME_LABEL": "Appearance",
   "THEME_AUTO": "Match device",
   "THEME_LIGHT": "Light",
-  "THEME_DARK": "Dark"
+  "THEME_DARK": "Dark",
+  "GEO_FAILED_HINT": "Check that location is on, move near a window or outdoors, then tap the button below.",
+  "GEO_HELP_IOS": "Open your phone’s Settings\nScroll down and tap LINE\nTap Location\nChoose While Using the App\nCome back here and tap the button below",
+  "GEO_HELP_ANDROID": "Open your phone’s Settings\nTap Apps\nFind and tap LINE\nTap Permissions, then Location\nChoose Allow only while using the app\nCome back here and tap the button below",
+  "GEO_RETRY": "Try again",
+  "FRIEND_TITLE": "How to open this next time",
+  "FRIEND_DESC": "Add GroupScribe as a friend. A fixed button appears at the bottom of its chat. Tap it to open this page.",
+  "FRIEND_BTN": "Add friend"
 }

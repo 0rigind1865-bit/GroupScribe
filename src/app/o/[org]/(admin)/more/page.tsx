@@ -36,7 +36,7 @@ export default async function MorePage({
             </svg>
             <span>
               <span className="block font-bold">分享給群組成員的連結</span>
-              <span className="block text-sm text-gray-500">貼到 LINE 群，成員點了會看到群組的行程、待辦與公告</span>
+              <span className="block text-sm text-gray-500">貼到 LINE 群後，長按它選「設為公告」，成員隨時在群組最上面找得到</span>
             </span>
             <span className="ml-auto text-gray-300">↗</span>
           </a>

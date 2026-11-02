@@ -163,6 +163,20 @@ export async function isGroupMember(groupId: string, userId: string): Promise<bo
   return ok;
 }
 
+// 有沒有加群記好友：只有好友查得到個人檔案，404＝沒加。其他失敗當有加——這只是提示，LINE 打不通時別一直嘮叨。
+// 只快取「有」：剛加好友的人下一次打開就不再看到提示
+const friends = new Set<string>();
+export async function isBotFriend(userId: string): Promise<boolean> {
+  if (friends.has(userId)) return true;
+  const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+  if (!token) return true;
+  const res = await fetch(`https://api.line.me/v2/bot/profile/${encodeURIComponent(userId)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => null);
+  if (res?.ok) friends.add(userId);
+  return res?.status !== 404;
+}
+
 /**
  * 這個 LINE 帳號「現在」在哪些群（成員版清單與首頁身分判定共用）。
  * 以 LINE 群成員 API 為權威（isGroupMember，10 分鐘快取）；排除未認領與群記已離開的群——

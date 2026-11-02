@@ -210,6 +210,9 @@ export default function GuidePage() {
             <li>在 LINE 裡直接打開，看得到自己群的行程、待辦、公告和檔案，「我的待辦」在最上面。</li>
             <li>想每天早上收到提醒：點群記頭像「加入好友」，再從連結裡打開提醒。只有自己收得到。</li>
           </ol>
+          <p className="mt-2 text-sm leading-relaxed text-gray-700">
+            <strong>怕找不到連結？</strong>管理員長按那則連結，選「設為公告」，它就會一直留在群組最上面。成員加群記好友的話，和群記的聊天室下面也有固定按鈕。
+          </p>
           <p className="mt-2 rounded-lg bg-gray-100 px-3 py-2 text-xs leading-relaxed text-gray-600">💡 成員只看得到自己所在的群，退群就看不到了。</p>
         </div>
         <div className="md:flex-1">

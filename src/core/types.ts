@@ -61,7 +61,7 @@ export interface MessagingConnector {
   verifyWebhook(rawBody: string, signature: string): boolean;
   parseEvents(body: unknown): NormalizedEvent[];
   fetchMedia(ref: string): Promise<{ data: Buffer; mime: string }>;
-  reply(replyToken: string, text: string): Promise<void>;
+  reply(replyToken: string, text: string | string[]): Promise<void>; // 陣列＝一次送多則（LINE 上限 5 則）
   // 主動送達（計劃 B.8）：只對「自己訂閱的個人」1:1 推送，群組永遠零聲量。
   // 回傳 'blocked' 表示對方封鎖或未加好友（呼叫端應停用該訂閱），'error' 為暫時性失敗
   push?(userId: string, text: string): Promise<'ok' | 'blocked' | 'error'>;

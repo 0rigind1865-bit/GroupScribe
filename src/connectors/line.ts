@@ -121,7 +121,7 @@ export function createLineConnector(creds: () => LineCreds): MessagingConnector 
       const res = await fetch(`${API}/message/reply`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ replyToken, messages: [{ type: 'text', text: text.slice(0, 4900) }] }), // LINE 上限 5000 字
+        body: JSON.stringify({ replyToken, messages: [text].flat().map((t) => ({ type: 'text', text: t.slice(0, 4900) })) }), // LINE 上限 5000 字
       });
       if (!res.ok) console.error('LINE 回覆失敗', res.status, await res.text());
     },
