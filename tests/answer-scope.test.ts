@@ -59,3 +59,28 @@ test('個人筆記私下問：範圍只從 myGroups 來，一般群只查自己'
   assert.match(mg, /isGroupMember\(g\.group_id, userId\)/, 'myGroups 沒有用 LINE 群成員 API 判定「現在在不在群裡」');
   assert.match(l, /if \(isDm\(groupId\)\) return groupId === dmGroupId\(userId\)/, '別人的個人筆記可能被當成我的群');
 });
+
+test('私訊問答的公司資料：只在私訊、只給管理員本人、查詢綁公司', () => {
+  const q = read('src/core/query.ts');
+  assert.match(q, /isDm\(groupId\) \? await adminFacts\(groupId\.slice\('dm:'\.length\)\) : ''/, '公司資料（打卡、報帳）不再只限私訊——群組裡的回答全群都看得到');
+
+  const f = read('src/core/org-facts.ts');
+  const starts = [...f.matchAll(/\.from\(['"]/g)].map((m) => m.index!);
+  const bad = starts.filter((at, k) => {
+    const end = Math.min(starts[k + 1] ?? f.length, at + 300);
+    return !/\.eq\(\s*['"](org_id|line_user_id)['"]|\.eq\(\s*['"]id['"],\s*m\.org_id/.test(f.slice(at, end));
+  });
+  assert.ok(starts.length >= 4, '找不到公司資料的查詢——檔案結構變了，請更新這支測試');
+  assert.equal(bad.length, 0, 'org-facts 有查詢沒綁公司或本人，可能讀到別家公司的打卡／報帳');
+  assert.match(f, /scopedModuleIds\(/, '沒照管理員被授權的模組過濾（考勤管理員會看到報帳）');
+});
+
+test('公司資料一行一筆', async () => {
+  const { formatFacts } = await import('../src/core/org-facts');
+  const lines = formatFacts(
+    '',
+    [{ punched_at: '2026-11-02T00:10:00Z', type: 'in', location_name: '林口', employees: { display_name: '阿明' } }],
+    [{ spent_on: '2026-11-02', person_name: '阿明', amount: 500, category: '餐費', project: '林口案', vendor: '池上便當' }],
+  );
+  assert.deepEqual(lines, ['打卡｜2026-11-02 08:10｜阿明｜上班｜地點：林口', '報帳｜2026-11-02｜阿明｜$500｜餐費｜專案：林口案｜店家：池上便當']);
+});

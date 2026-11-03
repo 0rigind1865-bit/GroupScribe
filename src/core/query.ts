@@ -3,6 +3,7 @@ import { aiScope } from './quota';
 import { getEmbedding, getLLM } from './config';
 import { getProfile } from './profile';
 import { myGroups } from './liff';
+import { adminFacts } from './org-facts';
 import { isDm } from './types';
 
 // 「最新狀態」型問題：加快時間衰減，讓最近的資訊排前面（規劃書第 1 節推論 2）
@@ -112,7 +113,9 @@ async function answerInner(groupId: string, question: string): Promise<string> {
   ]);
   const hits = hitLists.flat();
   const confirmed = factLists.filter(Boolean).join('\n');
-  if (!hits.length && !confirmed) return '這個群組還沒有可查詢的紀錄（可先在 Dashboard 匯入聊天記錄）。';
+  // 公司資料（打卡、報帳）只在私訊、且只給管理員——群組裡的回答全群都看得到
+  const company = isDm(groupId) ? await adminFacts(groupId.slice('dm:'.length)) : '';
+  if (!hits.length && !confirmed && !company) return '這個群組還沒有可查詢的紀錄（可先在 Dashboard 匯入聊天記錄）。';
 
   const top = rankHits(hits, question)
     .slice(0, 8)
@@ -129,7 +132,7 @@ async function answerInner(groupId: string, question: string): Promise<string> {
 5. 同一來源有多筆相關資訊時以最新一筆為準，可附註舊資訊供對照。
 6. 事實性問題：兩邊都找不到答案就直接說「紀錄中查不到」，禁止推測或編造。
 7. 對方要的是建議或做法時：根據資料與群組背景給具體可行的建議，並區分哪些出自紀錄、哪些是你的建議。
-${multi ? '8. 資料來自好幾個群組與提問者的個人筆記：每行開頭的〔〕是出處，回答時一定要講出自哪個群（或「你的筆記」）。\n' : ''}${profile ? `\n【群組背景】（AI 從此群紀錄歸納的產業/術語/案子，僅供理解脈絡與給建議）\n${profile}\n` : ''}${confirmed ? `\n【已確認資料】（已核對的現況，每筆附最後更新日）\n${confirmed}\n` : ''}
+${multi ? '8. 資料來自好幾個群組與提問者的個人筆記：每行開頭的〔〕是出處，回答時一定要講出自哪個群（或「你的筆記」）。\n' : ''}${company ? '9. 【公司資料】是系統裡的打卡與報帳紀錄（提問者是管理員才看得到）。問誰在哪、在哪個案子、花了多少時，以它為準；用打卡地點、時間、報帳專案推論時要講「依打卡／報帳推測」，紀錄裡沒有就說查不到。\n' : ''}${profile ? `\n【群組背景】（AI 從此群紀錄歸納的產業/術語/案子，僅供理解脈絡與給建議）\n${profile}\n` : ''}${confirmed ? `\n【已確認資料】（已核對的現況，每筆附最後更新日）\n${confirmed}\n` : ''}${company ? `\n【公司資料】（打卡近 14 天、報帳近 60 天）\n${company}\n` : ''}
 【對話紀錄】（原始對話，未經核對）
 ${top.length ? top.map((h) => h.chunk_text).join('\n') : '（無相關對話片段）'}
 
