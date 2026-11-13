@@ -13,6 +13,10 @@ import { Lightbox, Sheet } from '@/app/ui/expense/sheet';
 // 點一列開編輯；公司已核銷的鎖定（多人共用下，改了會讓會計對不上帳）。
 // 狀態（2026-10）：記好＝「還沒申請」→ 勾起來按「申請核銷」＝「已申請」→ 公司處理好＝代墊「錢已發還」、公司卡／現金「公司已核銷」。
 export const NONE = '\u0000none'; // 「沒選專案」籤的值：不會跟真的專案名撞
+type St = 'todo' | 'owed' | 'done' | 'all';
+const ST: [St, string][] = [['todo', '還沒申請'], ['owed', '已申請'], ['done', '已核銷'], ['all', '全部']];
+/** 收入沒有申請這回事，一直算在「還沒申請」（還能改的那一堆） */
+export const stOf = (e: Pick<ExpenseItem, 'submitted' | 'reimbursed'>): Exclude<St, 'all'> => (e.reimbursed ? 'done' : e.submitted ? 'owed' : 'todo');
 const PAY_TONE: Record<string, string> = { 代墊: 'bg-amber-100 text-amber-900', 公司卡: 'bg-sky-100 text-sky-900', 現金: 'bg-emerald-100 text-emerald-900' };
 
 export function ListView({
@@ -39,6 +43,9 @@ export function ListView({
   const [photo, setPhoto] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
+  // 狀態籤（2026-11）：已申請、已核銷的混在一起會干擾「現在要處理的」，預設只看還沒申請的
+  const [st, setSt] = useState<St>(() => (items.some((e) => stOf(e) === 'todo') ? 'todo' : items.some((e) => stOf(e) === 'owed') ? 'owed' : 'all'));
+  const [month, setMonth] = useState('');
   const setProj = onProj;
   const icon = (name: string) => categories.find((c) => c.name === name)?.icon ?? 'tag';
 
@@ -48,13 +55,14 @@ export function ListView({
   const hasNone = items.some((e) => !e.project);
   // 選的專案被改名或刪光了（編輯後）就回到「所有專案」，不會卡在空清單
   const sel = proj === NONE ? (hasNone ? NONE : '') : names.includes(proj) ? proj : '';
-  const shown = items.filter((e) => !sel || (sel === NONE ? !e.project : e.project === sel));
-  const sorted = [...shown].sort((a, b) => itemTime(b) - itemTime(a));
+  const months = [...new Set(items.map((e) => e.spent_on.slice(0, 7)))].sort().reverse();
+  const shown = items.filter((e) => (!sel || (sel === NONE ? !e.project : e.project === sel)) && (!month || e.spent_on.startsWith(month)));
+  const view = shown.filter((e) => st === 'all' || stOf(e) === st);
+  const sorted = [...view].sort((a, b) => itemTime(b) - itemTime(a));
   const groups = new Map<string, ExpenseItem[]>();
   for (const e of sorted) groups.set(e.project || '沒選專案', [...(groups.get(e.project || '沒選專案') ?? []), e]);
-  const draft = shown.filter((e) => !e.submitted && e.kind !== 'income'); // 還沒申請：可以勾（收入沒有核銷這回事）
-  const owed = shown.filter((e) => e.submitted && !e.reimbursed); // 已申請、等公司
-  const pickedRows = draft.filter((e) => picked.has(e.id)); // 只算看得到的：換專案籤後不會偷送別的專案
+  const draft = view.filter((e) => !e.submitted && e.kind !== 'income'); // 還沒申請：可以勾（收入沒有核銷這回事）
+  const pickedRows = draft.filter((e) => picked.has(e.id)); // 只算看得到的：換專案／狀態籤後不會偷送看不到的
   const sum = (rows: ExpenseItem[]) => fmtMoney(rows.reduce((a, r) => a + (r.kind === 'income' ? 0 : r.amount), 0));
   const toggle = (id: string) =>
     setPicked((p) => {
@@ -98,28 +106,47 @@ export function ListView({
           ))}
         </div>
       )}
-      <div className="card space-y-1.5 text-sm text-gray-600">
-        {draft.length > 0 && (
-          <p className="flex items-center gap-2">
-            <span className="flex-1">
-              還沒申請 <b className="text-gray-900 tabular-nums">${sum(draft)}</b>・{draft.length} 筆
-            </span>
-            <button type="button" className="btn btn-sm" onClick={() => setPicked(pickedRows.length === draft.length ? new Set() : new Set(draft.map((e) => e.id)))}>
-              {pickedRows.length === draft.length ? '全不勾' : '全勾'}
+      {/* 狀態籤兼小計：每格就是那一類的筆數與金額，不用另外一張摘要卡 */}
+      <div role="group" aria-label="狀態" className="grid grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1">
+        {ST.map(([v, label]) => {
+          const rows = v === 'all' ? shown : shown.filter((e) => stOf(e) === v);
+          return (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={st === v}
+              onClick={() => setSt(v)}
+              className={`min-h-12 rounded-lg px-1 text-center text-[13px] font-bold ${st === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'}`}
+            >
+              {label}
+              <span className="block text-xs font-normal tabular-nums">{rows.length} 筆</span>
+              {v !== 'all' && rows.length > 0 && <span className="block text-xs font-normal tabular-nums">${sum(rows)}</span>}
             </button>
-          </p>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2 text-sm">
+        {months.length > 1 && (
+          <select className="input py-1.5" aria-label="月份" value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">所有月份</option>
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {m.slice(0, 4)} 年 {Number(m.slice(5))} 月
+              </option>
+            ))}
+          </select>
         )}
-        {owed.length > 0 && (
-          <p>
-            已申請、等公司核銷 <b className="text-gray-900 tabular-nums">${sum(owed)}</b>・{owed.length} 筆
-          </p>
+        {draft.length > 0 && (
+          <button type="button" className="btn btn-sm" onClick={() => setPicked(pickedRows.length === draft.length ? new Set() : new Set(draft.map((e) => e.id)))}>
+            {pickedRows.length === draft.length ? '全不勾' : '全勾'}
+          </button>
         )}
-        {!draft.length && !owed.length && <p>都核銷了</p>}
         {/* 帶著上面選的專案去「分析」分頁（同一個 ExpenseApp，專案狀態共用） */}
-        <a href="/a/expense?tab=analytics" className="inline-flex min-h-11 items-center font-bold text-emerald-800">
-          看花費分析 →
+        <a href="/a/expense?tab=analytics" className="ml-auto inline-flex min-h-11 items-center font-bold text-emerald-800">
+          花費分析 →
         </a>
       </div>
+      {!view.length && <p className="py-8 text-center text-sm text-gray-500">這裡沒有紀錄</p>}
       {[...groups].map(([name, rows]) => (
         <section key={name}>
           <p className="mb-1.5 flex items-baseline text-sm font-medium text-gray-600">
@@ -136,7 +163,7 @@ export function ListView({
                   tabIndex={0}
                   onClick={() => setEditing(r)}
                   onKeyDown={(e) => e.key === 'Enter' && setEditing(r)}
-                  className={`card flex cursor-pointer items-center gap-3 ${r.reimbursed ? 'opacity-60' : ''} ${picked.has(r.id) && !r.submitted ? 'ring-2 ring-emerald-600' : ''}`}
+                  className={`card flex cursor-pointer items-center gap-3 ${r.reimbursed && st === 'all' ? 'opacity-60' : ''} ${picked.has(r.id) && !r.submitted ? 'ring-2 ring-emerald-600' : ''}`}
                 >
                   {/* 還沒申請的才能勾；勾框自成 44px 點擊區，點它不會打開編輯 */}
                   {!r.submitted && r.kind !== 'income' && (
@@ -179,9 +206,10 @@ export function ListView({
                   </span>
                   <span className="flex flex-none flex-col items-end gap-1">
                     <span className="text-lg font-semibold tabular-nums">{r.kind === 'income' ? '+' : ''}{fmtMoney(r.amount)}</span>
+                    {/* 已經用狀態籤篩過，每列再標一次就是雜訊；只有「全部」才標 */}
                     {r.kind === 'income' ? (
                       <Badge tone="ok">收入</Badge>
-                    ) : r.reimbursed ? (
+                    ) : st !== 'all' ? null : r.reimbursed ? (
                       <Badge tone="ok">{r.pay_method === '代墊' ? '錢已發還' : '公司已核銷'}</Badge>
                     ) : r.submitted ? (
                       <Badge tone="neutral">已申請</Badge>
